@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CWTS Our Story - Interactive Timeline</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --cwts-purple: #6f275f;
+      --cwts-navy: #0f1751;
+      --cwts-teal: #0d5d6d;
+      --cwts-grey: #777777;
+      --cwts-purple-light: #F9F1F8;
+      --cwts-purple-mid: #E6C8E1;
+      --cwts-teal-light: #EEF6F8;
+      --cwts-navy-light: #EAECF5;
+      --cwts-white: #ffffff;
+      --cwts-text: #1a1a1a;
+    }
+    html, body { width: 100%; min-height: 100vh; font-family: 'Montserrat', sans-serif; background: var(--cwts-white); color: var(--cwts-text); }
+    .tl-header { background: var(--cwts-purple); padding: 2rem 2rem 1.5rem; text-align: center; }
+    .tl-header h1 { font-size: 26px; font-weight: 700; color: var(--cwts-white); letter-spacing: -0.01em; }
+    .tl-header p { font-size: 13px; color: rgba(255,255,255,0.75); margin-top: 6px; }
+    .tl-header .accent-bar { width: 48px; height: 3px; background: var(--cwts-teal); border-radius: 2px; margin: 10px auto 0; }
+    .track-outer { background: var(--cwts-purple-light); border-bottom: 1px solid var(--cwts-purple-mid); padding: 1.5rem 1.5rem 1rem; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--cwts-purple-mid) transparent; }
+    .track-outer::-webkit-scrollbar { height: 4px; }
+    .track-outer::-webkit-scrollbar-thumb { background: var(--cwts-purple-mid); border-radius: 2px; }
+    .track { display: flex; align-items: flex-start; min-width: max-content; gap: 0; position: relative; }
+    .track-connector { flex-shrink: 0; width: 24px; height: 2px; background: var(--cwts-purple); margin-top: 7px; }
+    .year-card { flex-shrink: 0; width: 120px; cursor: pointer; text-align: center; padding: 0 4px; border: none; background: none; font-family: 'Montserrat', sans-serif; }
+    .year-card:focus-visible { outline: 2px solid var(--cwts-teal); outline-offset: 3px; border-radius: 4px; }
+    .dot-wrap { display: flex; align-items: center; justify-content: center; height: 16px; }
+    .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--cwts-purple); border: 3px solid var(--cwts-purple-light); transition: transform 0.2s ease, background 0.2s ease; display: block; }
+    .year-card:hover .dot, .year-card[aria-pressed="true"] .dot { background: var(--cwts-teal); transform: scale(1.35); }
+    .year-label { font-size: 12px; font-weight: 700; color: var(--cwts-purple); margin-top: 8px; line-height: 1.2; transition: color 0.2s; }
+    .year-card:hover .year-label, .year-card[aria-pressed="true"] .year-label { color: var(--cwts-teal); }
+    .year-sublabel { font-size: 10px; color: var(--cwts-grey); margin-top: 4px; line-height: 1.3; padding: 0 2px; }
+    .track-hint { text-align: center; font-size: 11px; color: var(--cwts-grey); padding: 0.5rem 0 0; }
+    .detail-panel { display: none; animation: fadeSlide 0.25s ease forwards; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    .panel-band { background: var(--cwts-purple); padding: 1.25rem 2rem; display: flex; align-items: baseline; gap: 1rem; }
+    .panel-year { font-size: 28px; font-weight: 700; color: var(--cwts-white); line-height: 1; }
+    .panel-subtitle { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.75); }
+    .panel-body { padding: 1.5rem 2rem; display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+    .panel-text { font-size: 13px; color: var(--cwts-navy); line-height: 1.75; }
+    .panel-text p { margin-bottom: 0.75rem; }
+    .panel-text p:last-child { margin-bottom: 0; }
+    .img-slot { border-radius: 8px; border: 2px dashed var(--cwts-purple-mid); background: var(--cwts-purple-light); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 120px; padding: 1.25rem; text-align: center; }
+    .img-slot img { width: 25%; height: auto; max-width: 25%; object-fit: contain; border-radius: 6px; display: block; margin: 0 auto; }
+    .img-slot img.img-wide { width: 32%; max-width: 32%; }
+    .img-slot.has-real-img { padding: 0.75rem; background: #fff; border: 1px solid var(--cwts-purple-mid); }
+    .panel-nav { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 2rem; border-top: 1px solid var(--cwts-purple-mid); background: var(--cwts-purple-light); }
+    .nav-btn { display: flex; align-items: center; gap: 5px; font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 600; color: var(--cwts-purple); background: none; border: 1px solid var(--cwts-purple-mid); border-radius: 6px; padding: 6px 12px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+    .nav-btn:hover:not(:disabled) { background: var(--cwts-purple-mid); border-color: var(--cwts-purple); }
+    .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .nav-counter { font-size: 11px; color: var(--cwts-grey); }
+    .tl-footer { background: var(--cwts-navy); padding: 1rem 2rem; text-align: center; }
+    .tl-footer p { font-size: 11px; color: rgba(255,255,255,0.5); }
+    .tl-footer strong { color: rgba(255,255,255,0.8); }
+    @media (max-width: 600px) {
+      .panel-band { padding: 1rem 1.25rem; }
+      .panel-body { padding: 1.25rem; }
+      .panel-nav { padding: 0.75rem 1.25rem; }
+      .tl-header { padding: 1.5rem 1rem 1.25rem; }
+      .tl-header h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="tl-header">
+    <h1>Our Story</h1>
+    <p>Select a milestone below to explore the Coast Wide Training Solutions journey</p>
+    <div class="accent-bar"></div>
+  </header>
+  <div class="track-outer">
+    <div class="track" id="track" role="toolbar" aria-label="Timeline milestones"></div>
+  </div>
+  <p class="track-hint">Scroll to see all milestones &rarr;</p>
+  <div class="detail-panel" id="detail" role="region" aria-live="polite" aria-label="Milestone detail">
+    <div class="panel-band">
+      <div class="panel-year" id="p-year"></div>
+      <div class="panel-subtitle" id="p-sub"></div>
+    </div>
+    <div class="panel-body" id="p-body">
+      <div class="panel-text" id="p-text"></div>
+      <div class="img-slot" id="p-img" style="display:none;">
+        <img id="p-img-real" src="" alt="" style="display:none;">
+        <i class="ti ti-photo" id="p-img-icon" aria-hidden="true" style="font-size:28px;color:var(--cwts-purple);opacity:0.4;"></i>
+        <span id="p-img-label" style="font-size:11px;color:var(--cwts-grey);">Image placeholder</span>
+      </div>
+    </div>
+    <div class="panel-nav">
+      <button class="nav-btn" id="btn-prev" onclick="navigate(-1)" aria-label="Previous milestone">
+        <i class="ti ti-arrow-left" aria-hidden="true"></i> Previous
+      </button>
+      <span class="nav-counter" id="nav-counter"></span>
+      <button class="nav-btn" id="btn-next" onclick="navigate(1)" aria-label="Next milestone">
+        Next <i class="ti ti-arrow-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+  <footer class="tl-footer">
+    <p><strong>Coast Wide Training Solutions</strong> &nbsp;|&nbsp; coastwidetraining.com.au &nbsp;|&nbsp; ABN 71 674 767 447</p>
+  </footer>
+
+  <script>
+    var BASE = 'https://friendly-flan-cb27fc.netlify.app/';
+    var milestones = [
+      { year: "2016", title: "The Beginning", img: BASE + "img_2016_beginnings.png", imgAlt: "CWTS humble beginnings",
+        content: "<p>While travelling Australia in a caravan with her family, Jodie Almond decided to use her RTO compliance knowledge and experience to create high quality learning and assessment resources for a unique selection of clients in specialised fields.</p><p>With a talent for translating competency standards criteria into practical learning opportunities and creating assessment tools that genuinely tested student knowledge, Jodie's creative materials quickly began to raise the bar of effective learning and assessment in the market.</p>" },
+      { year: "2018", title: "Filling a Void", img: null,
+        content: "<p>To further develop her skills, Jodie completed dual Diplomas of Quality Auditing and Vocational Education and Training. Her client base grew significantly, working with organisations ranging from small community groups to large government institutions.</p><p>Support services expanded from resources to policies and procedures. Jodie's talent for interpreting National VET Regulator standards into plain English led to the creation of the Quality Management System: a full suite of robust policies, procedures, forms, tools and templates that continue to stand up to ASQA audits.</p><p>Enter Coast Wide Training Solutions.</p>" },
+      { year: "2019", title: "The Start of Something Special", wideImg: true, img: BASE + "img_2019_branding.png", imgAlt: "CWTS Branding and colours",
+        content: "<p>Coast Wide Training Solutions was formally established. Jodie continued to assist clients with RTO compliance support, new RTO set-up, regulatory audit navigation, and compliant resource development, all making lasting impact across the sector.</p><p>With Covid at the helm and uncertainty rife, Jodie held fast and continued to provide consistent support to the VET community through a challenging period for the industry.</p>" },
+      { year: "2021", title: "Double Act", img: BASE + "img_2021_management.png", imgAlt: "CWTS Management Team",
+        content: "<p>After tackling several large and complex projects, it became evident that Jodie needed help. Carolyn joined the team, bringing vast experience in RTO Compliance Management from Sydney, along with a natural talent for transforming compliance content into fantastic learning resources.</p><p>Then came Tracy, arriving at just the right time to support Jodie and Caz with a major writing project in Heavy Vehicle transport. Tracy brought transport industry knowledge, the ability to craft industry-specific content into clear student guides, and a wealth of RTO compliance expertise.</p><p>And just like that, Coast Wide Training Solutions evolved from a single person's vision to a small consultancy firm with over 60 years of combined VET industry experience.</p>" },
+      { year: "2022-23", title: "Slow and Steady Growth", img: BASE + "img_202223_team.png", imgAlt: "CWTS Team",
+        content: "<p>With business momentum building and exciting new projects arriving, from new RTO builds to innovative industry-specific training programs, the small Coast Wide team was working at full capacity while loving life working from home.</p><p>Coast Wide Training Solutions grew into a diverse team of seven with the addition of Lilly, Rebecca, Sandra, and Jess, each bringing unique and much-needed skills to the group.</p><p>Now well-equipped to support clients with RTO compliance advice, assessment validations, auditing, resource writing, eLearning capabilities and administration support, the team was making its mark.</p>" },
+      { year: "Late 2023", title: "Launch of Admin Services", img: BASE + "img_late2023_admin.png", imgAlt: "CWTS Administration Services",
+        content: "<p>In late 2023, Coast Wide revised its sales structure by introducing retainer packages and launched the RTO Administration Support Service, a new line of services aimed at reducing the administrative burden of running an RTO.</p><p>While the RTO Compliance Support Packages allow RTOs to outsource all compliance tasks to stay audit-ready, the new admin service focused on supporting RTO admin staff and enabling RTOs to concentrate on their core mission of training.</p><p>Uniquely positioned in Australia specifically for the VET sector, this new service quickly gained popularity, exceeding expectations. Coast Wide welcomed Amanda to the team to establish the new admin department.</p>" },
+      { year: "2023-24", title: "Delivering Professional Development", img: BASE + "img_202324_courses.png", imgAlt: "CWTS Courses and Coaching",
+        content: "<p>Drawing on many years of experience and recognising the ongoing struggles clients faced with staff professional development, Coast Wide began exploring ways to empower RTO professionals and learners through innovative eLearning solutions.</p><p>This led to the development of one-on-one coaching programs and the EmpowerU Support Series: short, impactful online courses designed to support individual and professional development, maximise efficiency and productivity, and enhance learning success for both staff and students.</p><p>The team grew to 10 staff with the addition of Ashleigh, Amanda and Kai.</p>" },
+      { year: "2025", title: "The Standards Change", img: BASE + "img_2025_governance.png", imgAlt: "CWTS Governance",
+        content: "<p>With Coast Wide established as one of the country's leading RTO compliance support firms, 2025 became a year defined by depth of purpose and sector-wide impact.</p><p>The CWTS team undertook a comprehensive review and transition of their own Quality Management System to align with the Standards for RTOs 2025, practising what they preach through rigorous, evidence-based compliance work done properly.</p><p>From that foundation, Jodie Almond and her team researched, developed and launched the full QMS Essentials Series: a suite of practical, high-quality learning resources designed to guide RTOs through the demands of the new Standards.</p>" },
+      { year: "2026", title: "The Year of Recognition", wideImg: true, img: BASE + "img_2026_awards2.png", imgAlt: "CWTS Recognition Awards",
+        content: "<p>2026 has brought well-deserved recognition for the Coast Wide Training Solutions team. The business was named a finalist in the AITD Excellence Awards for Best Capability Building Program, acknowledging the impact of the QMS Essentials Series on the broader VET sector.</p><p>At the Australian VET Conference, CWTS achieved back-to-back award wins: the Instructional Design Excellence Award and the Outstanding Contribution to VET Award.</p><p>Looking ahead, the team is in development on two flagship programs: the RTO Administration Coaching Program and the RTO Compliance Coaching Program, both being converted into fully self-paced online formats with built-in one-on-one coaching sessions.</p>" }
+    ];
+
+    var active = null;
+    var track = document.getElementById('track');
+
+    milestones.forEach(function(m, i) {
+      if (i > 0) {
+        var conn = document.createElement('div');
+        conn.className = 'track-connector';
+        conn.setAttribute('aria-hidden', 'true');
+        track.appendChild(conn);
+      }
+      var btn = document.createElement('button');
+      btn.className = 'year-card';
+      btn.id = 'card-' + i;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', m.year + ': ' + m.title);
+      btn.innerHTML = '<div class="dot-wrap"><span class="dot" aria-hidden="true"></span></div><div class="year-label">' + m.year + '</div><div class="year-sublabel">' + m.title + '</div>';
+      btn.addEventListener('click', function() { selectMilestone(i); });
+      track.appendChild(btn);
+    });
+
+    function selectMilestone(i) {
+      if (active === i) {
+        document.getElementById('card-' + i).setAttribute('aria-pressed', 'false');
+        document.getElementById('detail').style.display = 'none';
+        active = null;
+        return;
+      }
+      if (active !== null) document.getElementById('card-' + active).setAttribute('aria-pressed', 'false');
+      active = i;
+      document.getElementById('card-' + i).setAttribute('aria-pressed', 'true');
+      renderPanel(i);
+    }
+
+    function renderPanel(i) {
+      var m = milestones[i];
+      document.getElementById('p-year').textContent = m.year;
+      document.getElementById('p-sub').textContent = m.title;
+      document.getElementById('p-text').innerHTML = m.content;
+      var body = document.getElementById('p-body');
+      var imgSlot = document.getElementById('p-img');
+      var imgReal = document.getElementById('p-img-real');
+      var imgIcon = document.getElementById('p-img-icon');
+      var imgLabel = document.getElementById('p-img-label');
+      if (m.img) {
+        body.classList.add('has-image');
+        imgSlot.style.display = 'flex';
+        imgReal.src = m.img;
+        imgReal.className = m.wideImg ? "img-wide" : "";
+        imgReal.alt = m.imgAlt || '';
+        imgReal.style.display = 'block';
+        imgIcon.style.display = 'none';
+        imgLabel.style.display = 'none';
+        imgSlot.classList.add('has-real-img');
+      } else {
+        body.classList.remove('has-image');
+        imgSlot.style.display = 'none';
+      }
+      document.getElementById('nav-counter').textContent = (i + 1) + ' of ' + milestones.length;
+      document.getElementById('btn-prev').disabled = (i === 0);
+      document.getElementById('btn-next').disabled = (i === milestones.length - 1);
+      var detail = document.getElementById('detail');
+      detail.style.display = 'block';
+      detail.style.animation = 'none';
+      void detail.offsetWidth;
+      detail.style.animation = '';
+      detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function navigate(dir) {
+      if (active === null) return;
+      var next = active + dir;
+      if (next >= 0 && next < milestones.length) selectMilestone(next);
+    }
+  </script>
+</body>
+</html>
